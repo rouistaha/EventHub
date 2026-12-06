@@ -3,6 +3,9 @@ package com.eventhub.event_service;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 @Entity
 @Table(name = "events")
@@ -12,13 +15,22 @@ public class Event {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Event title is required")
     private String title;
+
     private String description;
+
+    @NotBlank(message = "Event location is required")
     private String location;
 
+    @NotNull(message = "Event date is required")
     private LocalDateTime eventDate;
 
+    @NotNull(message = "Total seats are required")
+    @Min(value = 1, message = "Total seats must be at least 1")
     private Integer totalSeats;
+
+    @Min(value = 0, message = "Available seats cannot be negative")
     private Integer availableSeats;
 
     public Event() {
