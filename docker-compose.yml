@@ -1,0 +1,20 @@
+services:
+  event-db:
+    image: postgres:17
+    container_name: eventhub-event-db
+    environment:
+      POSTGRES_DB: eventhub_events
+      POSTGRES_USER: eventhub
+      POSTGRES_PASSWORD: eventhub123
+    ports:
+      - "5432:5432"
+    volumes:
+      - event-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventhub -d eventhub_events"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  event-db-data:
