@@ -7,6 +7,11 @@ import org.springframework.stereotype.Service;
 import com.eventhub.event_service.ResourceNotFoundException;
 import java.util.List;
 
+
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
 @Service
 public class EventService {
 
@@ -51,4 +56,53 @@ public class EventService {
         eventRepository.delete(event);
     }
 
+
+
+
+    @Transactional
+    public Event reserveSeats(Long id, Integer seats) {
+        Event event = getEventById(id);
+
+        if (seats == null || seats < 1) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "At least one seat must be reserved"
+            );
+        }
+
+        if (event.getAvailableSeats() < seats) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Not enough available seats"
+            );
+        }
+
+        event.setAvailableSeats(event.getAvailableSeats() - seats);
+
+        return eventRepository.save(event);
+    }
+
+
+    @Transactional
+    public Event releaseSeats(Long id, Integer seats) {
+        Event event = getEventById(id);
+
+        if (seats == null || seats < 1) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "At least one seat must be released"
+            );
+        }
+
+        if (event.getAvailableSeats() + seats > event.getTotalSeats()) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Cannot release more seats than were reserved"
+            );
+        }
+
+        event.setAvailableSeats(event.getAvailableSeats() + seats);
+
+        return eventRepository.save(event);
+    }
 }
