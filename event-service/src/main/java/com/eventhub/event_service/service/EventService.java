@@ -11,14 +11,17 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.eventhub.event_service.messaging.EventCancelledPublisher;
 
 @Service
 public class EventService {
 
     private final EventRepository eventRepository;
+    private final EventCancelledPublisher eventCancelledPublisher;
 
-    public EventService(EventRepository eventRepository) {
+    public EventService(EventRepository eventRepository, EventCancelledPublisher eventCancelledPublisher) {
         this.eventRepository = eventRepository;
+        this.eventCancelledPublisher = eventCancelledPublisher;
     }
 
     public List<Event> getAllEvents() {
@@ -53,10 +56,14 @@ public class EventService {
 
     public void deleteEvent(Long id) {
         Event event = getEventById(id);
+
+        eventCancelledPublisher.publish(
+                event.getId(),
+                event.getTitle()
+        );
+
         eventRepository.delete(event);
     }
-
-
 
 
     @Transactional

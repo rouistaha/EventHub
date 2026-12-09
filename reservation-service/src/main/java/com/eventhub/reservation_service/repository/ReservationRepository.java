@@ -13,4 +13,5 @@ public interface ReservationRepository
     List<Reservation> findByParticipantId(String participantId);
 
     List<Reservation> findByEventId(Long eventId);
+
 }

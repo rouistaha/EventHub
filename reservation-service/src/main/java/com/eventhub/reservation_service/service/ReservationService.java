@@ -9,6 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import com.eventhub.reservation_service.messaging.ReservationEventPublisher;
 
+
+import com.eventhub.reservation_service.enums.ReservationStatus;
+
 @Service
 public class ReservationService {
 
@@ -74,5 +77,20 @@ public class ReservationService {
         );
 
         return reservationRepository.save(reservation);
+    }
+
+    public void cancelReservationsForEvent(Long eventId) {
+        List<Reservation> reservations =
+                reservationRepository.findByEventId(eventId);
+
+        for (Reservation reservation : reservations) {
+            reservation.setStatus(ReservationStatus.CANCELLED);
+            reservationRepository.save(reservation);
+        }
+
+        System.out.println(
+                "Cancelled " + reservations.size()
+                + " reservations for event " + eventId
+        );
     }
 }
