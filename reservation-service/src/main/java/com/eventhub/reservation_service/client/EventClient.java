@@ -5,10 +5,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-@FeignClient(
-    name = "event-service",
-    url = "${event-service.url}"
-)
+@FeignClient(name = "event-service")
+
 public interface EventClient {
 
     @PostMapping("/api/events/{id}/reserve")

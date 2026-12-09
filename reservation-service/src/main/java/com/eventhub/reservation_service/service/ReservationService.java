@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import com.eventhub.reservation_service.messaging.ReservationEventPublisher;
 
 @Service
 public class ReservationService {
@@ -14,11 +15,15 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final EventClient eventClient;
 
+    private final ReservationEventPublisher eventPublisher;
+
     public ReservationService(
             ReservationRepository reservationRepository,
-            EventClient eventClient) {
+            EventClient eventClient,
+            ReservationEventPublisher eventPublisher) {
         this.reservationRepository = reservationRepository;
         this.eventClient = eventClient;
+        this.eventPublisher = eventPublisher;
     }
 
     public Reservation createReservation(Reservation reservation) {
@@ -28,9 +33,13 @@ public class ReservationService {
             reservation.getNumberOfSeats()
         );
 
-        return reservationRepository.save(reservation);
-    }
+        Reservation savedReservation =
+            reservationRepository.save(reservation);
 
+        eventPublisher.publishReservationCreated(savedReservation);
+
+        return savedReservation;
+    }
     public List<Reservation> getAllReservations() {
         return reservationRepository.findAll();
     }
