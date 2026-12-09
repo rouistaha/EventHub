@@ -34,5 +34,32 @@
     "reservationId": 11,
     "message": "Your reservation for event 4 has been confirmed.",
     "createdAt": "2026-12-09T16:25:32.596Z"
+  },
+  {
+    "id": "17968342748261fe19325e207b",
+    "type": "RESERVATION_CREATED",
+    "participantId": "participant-006",
+    "eventId": 5,
+    "reservationId": 12,
+    "message": "Your reservation for event 5 has been confirmed.",
+    "createdAt": "2026-12-09T16:37:54.827Z"
+  },
+  {
+    "id": "1796834287657109aefe998bb9",
+    "type": "RESERVATION_CREATED",
+    "participantId": "participant-007",
+    "eventId": 5,
+    "reservationId": 13,
+    "message": "Your reservation for event 5 has been confirmed.",
+    "createdAt": "2026-12-09T16:38:07.657Z"
+  },
+  {
+    "id": "17968343458723ee89ba390cc",
+    "type": "RESERVATION_CANCELLED",
+    "participantId": "participant-007",
+    "eventId": 5,
+    "reservationId": 13,
+    "message": "Your reservation for event 5 has been cancelled.",
+    "createdAt": "2026-12-09T16:39:05.872Z"
   }
 ]

@@ -1,6 +1,7 @@
 
 const express = require("express");
 
+const notificationController = require("./controllers/notificationController");
 const { connectRabbitMQ } = require("./config/rabbitmq");
 const { startConsumers } = require("./services/rabbitmqConsumer");
 
@@ -9,15 +10,28 @@ const {
     getParticipantNotifications
 } = require("./controllers/notificationController");
 
+const {
+    authenticateToken,
+    requireRoles
+} = require("./middleware/authMiddleware");
+
+
 const app = express();
 
 app.use(express.json());
 
-app.get("/api/notifications", getAllNotifications);
+app.get(
+    "/api/notifications",
+    authenticateToken,
+    requireRoles("ADMIN", "ORGANISATEUR"),
+    notificationController.getAllNotifications
+);
 
 app.get(
     "/api/notifications/participant/:participantId",
-    getParticipantNotifications
+    authenticateToken,
+    requireRoles("PARTICIPANT", "ADMIN"),
+    notificationController.getParticipantNotifications
 );
 
 app.get("/health", (req, res) => {

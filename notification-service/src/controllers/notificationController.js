@@ -18,14 +18,22 @@ async function getParticipantNotifications(req, res) {
     try {
         const { participantId } = req.params;
 
+        console.log("Searching notifications for:", participantId);
+
         const notifications =
             await notificationService
                 .getNotificationsByParticipant(participantId);
 
+        console.log("Notifications found:", notifications.length);
+
         res.status(200).json(notifications);
+
     } catch (error) {
+        console.error("Participant notification retrieval error:", error);
+
         res.status(500).json({
-            message: "Failed to retrieve participant notifications"
+            message: "Failed to retrieve participant notifications",
+            error: error.message
         });
     }
 }

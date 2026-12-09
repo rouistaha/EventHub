@@ -15,6 +15,8 @@ public class RabbitMQConfig {
     public static final String EVENT_EXCHANGE = "eventhub.events";
     public static final String EVENT_CANCELLED_QUEUE = "reservation.event.cancelled";
 
+    public static final String NOTIFICATION_CANCELLED_QUEUE ="reservation.cancelled";
+
     @Bean
     public Queue reservationQueue() {
         return new Queue(RESERVATION_QUEUE, true);
@@ -36,5 +38,10 @@ public class RabbitMQConfig {
         return BindingBuilder
                 .bind(eventCancelledQueue())
                 .to(eventExchange());
+    }
+
+    @Bean
+    public Queue notificationCancelledQueue() {
+        return new Queue(NOTIFICATION_CANCELLED_QUEUE, true);
     }
 }

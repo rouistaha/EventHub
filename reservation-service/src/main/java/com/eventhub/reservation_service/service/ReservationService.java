@@ -11,6 +11,7 @@ import com.eventhub.reservation_service.messaging.ReservationEventPublisher;
 
 
 import com.eventhub.reservation_service.enums.ReservationStatus;
+import java.util.ArrayList;
 
 @Service
 public class ReservationService {
@@ -79,18 +80,32 @@ public class ReservationService {
         return reservationRepository.save(reservation);
     }
 
-    public void cancelReservationsForEvent(Long eventId) {
+    public List<Reservation> cancelReservationsForEvent(Long eventId) {
+
         List<Reservation> reservations =
                 reservationRepository.findByEventId(eventId);
 
+        List<Reservation> cancelledReservations = new ArrayList<>();
+
         for (Reservation reservation : reservations) {
+
+            if (reservation.getStatus() == ReservationStatus.CANCELLED) {
+                continue;
+            }
+
             reservation.setStatus(ReservationStatus.CANCELLED);
-            reservationRepository.save(reservation);
+
+            Reservation savedReservation =
+                    reservationRepository.save(reservation);
+
+            cancelledReservations.add(savedReservation);
         }
 
         System.out.println(
-                "Cancelled " + reservations.size()
+                "Cancelled " + cancelledReservations.size()
                 + " reservations for event " + eventId
         );
+
+        return cancelledReservations;
     }
 }
