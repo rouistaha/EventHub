@@ -1,7 +1,14 @@
+
 services:
+
+  # ---------------------------
+  # DATABASE
+  # ---------------------------
+
   event-db:
     image: postgres:17
     container_name: eventhub-event-db
+    restart: unless-stopped
     environment:
       POSTGRES_DB: eventhub_events
       POSTGRES_USER: eventhub
@@ -10,15 +17,21 @@ services:
       - "5432:5432"
     volumes:
       - event-db-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U eventhub -d eventhub_events"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+
+  # ---------------------------
+  # RABBITMQ
+  # ---------------------------
 
   rabbitmq:
     image: rabbitmq:4-management
     container_name: eventhub-rabbitmq
+    restart: unless-stopped
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -26,17 +39,161 @@ services:
       RABBITMQ_DEFAULT_USER: eventhub
       RABBITMQ_DEFAULT_PASS: eventhub123
     volumes:
-      - rabbitmq-data:/var/lib/rabbitmq    
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------
+  # KEYCLOAK
+  # ---------------------------
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.4
     container_name: eventhub-keycloak
-    command: start-dev
+    restart: unless-stopped
+    command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin123
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
     ports:
       - "8180:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./infrastructure/keycloak/import:/opt/keycloak/data/import:ro
+
+  # ---------------------------
+  # DISCOVERY SERVICE
+  # ---------------------------
+
+  discovery-service:
+    build:
+      context: ./discovery-service
+      dockerfile: Dockerfile
+    container_name: eventhub-discovery-service
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+
+  # ---------------------------
+  # EVENT SERVICE
+  # ---------------------------
+
+  event-service:
+    build:
+      context: ./event-service
+      dockerfile: Dockerfile
+    container_name: eventhub-event-service
+    restart: unless-stopped
+    depends_on:
+      event-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://event-db:5432/eventhub_events
+      SPRING_DATASOURCE_USERNAME: eventhub
+      SPRING_DATASOURCE_PASSWORD: eventhub123
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: eventhub
+      RABBITMQ_PASSWORD: eventhub123
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/eventhub
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/eventhub/protocol/openid-connect/certs
+    ports:
+      - "8080:8080"
+
+  # ---------------------------
+  # NOTIFICATION SERVICE
+  # ---------------------------
+
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: eventhub-notification-service
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: eventhub
+      RABBITMQ_PASSWORD: eventhub123
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/eventhub/protocol/openid-connect/certs
+    volumes:
+      - ./notification-service/data:/app/data
+    ports:
+      - "3000:3000"
+
+  # ---------------------------
+  # RESERVATION SERVICE
+  # ---------------------------
+
+  reservation-service:
+    build:
+      context: ./reservation-service
+      dockerfile: Dockerfile
+    container_name: eventhub-reservation-service
+    restart: unless-stopped
+    depends_on:
+      event-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://event-db:5432/eventhub_reservations
+      SPRING_DATASOURCE_USERNAME: eventhub
+      SPRING_DATASOURCE_PASSWORD: eventhub123
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: eventhub
+      RABBITMQ_PASSWORD: eventhub123
+      NOTIFICATION_SERVICE_URL: http://notification-service:3000
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/eventhub
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/eventhub/protocol/openid-connect/certs
+    ports:
+      - "8081:8081"
+
+  # ---------------------------
+  # API GATEWAY
+  # ---------------------------
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: eventhub-api-gateway
+    restart: unless-stopped
+    depends_on:
+      discovery-service:
+        condition: service_started
+      event-service:
+        condition: service_started
+      reservation-service:
+        condition: service_started
+    environment:
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/eventhub
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/eventhub/protocol/openid-connect/certs
+    ports:
+      - "8082:8082"
+
 volumes:
   event-db-data:
   rabbitmq-data:
+  keycloak-data:

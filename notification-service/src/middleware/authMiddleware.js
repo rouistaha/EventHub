@@ -2,7 +2,8 @@ const jwt = require("jsonwebtoken");
 const jwksClient = require("jwks-rsa");
 
 const client = jwksClient({
-    jwksUri: "http://localhost:8180/realms/eventhub/protocol/openid-connect/certs",
+    jwksUri: process.env.KEYCLOAK_JWKS_URI ||
+    "http://localhost:8180/realms/eventhub/protocol/openid-connect/certs",
     cache: true,
     rateLimit: true
 });
