@@ -1,0 +1,11 @@
+[
+  {
+    "id": "1796819162117bc36e91605714",
+    "type": "RESERVATION_CREATED",
+    "participantId": "participant-003",
+    "eventId": 1,
+    "reservationId": 8,
+    "message": "Your reservation for event 1 has been confirmed.",
+    "createdAt": "2026-12-09T12:26:02.117Z"
+  }
+]

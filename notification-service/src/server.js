@@ -1,0 +1,43 @@
+
+const express = require("express");
+
+const { connectRabbitMQ } = require("./config/rabbitmq");
+const { startConsumers } = require("./services/rabbitmqConsumer");
+
+const {
+    getAllNotifications,
+    getParticipantNotifications
+} = require("./controllers/notificationController");
+
+const app = express();
+
+app.use(express.json());
+
+app.get("/api/notifications", getAllNotifications);
+
+app.get(
+    "/api/notifications/participant/:participantId",
+    getParticipantNotifications
+);
+
+app.get("/health", (req, res) => {
+    res.json({ status: "UP" });
+});
+
+const PORT = process.env.PORT || 3000;
+
+async function startServer() {
+    try {
+        await connectRabbitMQ();
+        await startConsumers();
+
+        app.listen(PORT, () => {
+            console.log(`Notification Service running on port ${PORT}`);
+        });
+    } catch (error) {
+        console.error("Failed to start Notification Service:", error);
+        process.exit(1);
+    }
+}
+
+startServer();

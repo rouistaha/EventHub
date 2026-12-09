@@ -28,6 +28,15 @@ services:
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq    
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: eventhub-keycloak
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin123
+    ports:
+      - "8180:8080"
 volumes:
   event-db-data:
   rabbitmq-data:
